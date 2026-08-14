@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Frontend Build Output
+dist/
+dist-ssr/
+*.local
+
+# .NET Build & Publish Output
+bin/
+obj/
+publish/
+out/
+
+# Environment Secrets
+.env
+.env.local
+.env.production.local
+appsettings.Development.json
+appsettings.Local.json
+
+# IDE & Editor Files
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# System & OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Application Uploads & Logs
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
+*.log
+*analysis*.txt

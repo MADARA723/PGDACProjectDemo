@@ -1,0 +1,70 @@
+================================================================================
+INNOVAURA PLATFORM — AWS EC2 DEPLOYMENT STEPS & CODE MODIFICATIONS
+================================================================================
+Elastic IP: 35.154.131.242
+GitHub Repository: https://github.com/ATHARV-METKARI/startup-investment-platform.git
+Deployment Target: AWS EC2 Ubuntu 22.04/24.04 LTS
+
+================================================================================
+PART 1: CODE & ARCHITECTURE MODIFICATIONS MADE FOR DEPLOYMENT
+================================================================================
+
+1. Dynamic API & SignalR Resolution (Elastic IP & Hostname Adaptation):
+   - Modified `frontend/src/services/api.js`: Replaced hardcoded 'http://localhost:5031/api'
+     with dynamic hostname resolution (`window.location.hostname` / relative `/api`).
+   - Modified `frontend/src/services/signalr.js`: Replaced hardcoded localhost SignalR hub
+     URL with dynamic socket hub resolution (`/hubs/notifications`).
+   - Modified `frontend/src/pages/ProjectLifecycle.jsx` & `frontend/src/components/ConsultationChat.jsx`:
+     Replaced hardcoded localhost URL strings with dynamic download URL handlers.
+
+2. Production Docker & Nginx Containerization:
+   - Backend Dockerfile (`backend/ProposalGovernance.Api/Dockerfile`):
+     Multi-stage build using .NET 10 SDK build stage -> ASP.NET Core 10 production runtime image.
+   - Frontend Dockerfile (`frontend/Dockerfile`):
+     Multi-stage build using Node.js 20 build stage -> Nginx Alpine production image.
+   - Nginx Configuration (`frontend/nginx.conf`):
+     Configured SPA fallback routing (`try_files $uri /index.html`), gzip compression,
+     API proxying (`/api/` -> `backend-api:5031`), and SignalR WebSocket proxying (`/hubs/`).
+   - Multi-Container Orchestration (`docker-compose.yml`):
+     Configured MySQL 8.0 database container, Backend API container, and Frontend web container.
+
+3. Health Check Monitoring & Storage Abstraction:
+   - Configured Health Checks in `Program.cs` mapping `/health` (Liveness) and `/ready` (Readiness).
+   - Created `IFileStorageService` abstraction (`LocalStorageProvider.cs` and `S3StorageProvider.cs` stub)
+     enabling seamless switching between local uploads and AWS S3 without code changes.
+
+4. Production Settings & Environment Files:
+   - Created `appsettings.Production.json` with production logging and connection templates.
+   - Created `.env.example` template for containerized environment variables.
+
+================================================================================
+PART 2: HOW THE DEPLOYMENT WAS EXECUTED ON AWS EC2
+================================================================================
+
+Step 1: AWS EC2 & Elastic IP Setup
+1. Launched Ubuntu EC2 instance (`t3.medium`) with Security Group opening Ports 22 (SSH), 80 (HTTP), 443 (HTTPS), and 5031.
+2. Allocated AWS Elastic IP `35.154.131.242` and associated it with the EC2 instance.
+3. Fixed local Windows `.pem` key file permissions using PowerShell:
+   icacls.exe "keypair.pem" /reset
+   icacls.exe "keypair.pem" /grant:r "$($env:USERNAME):(R)"
+   icacls.exe "keypair.pem" /inheritance:r
+
+Step 2: Connecting to EC2 via SSH
+ssh -i "keypair.pem" ubuntu@35.154.131.242
+
+Step 3: Docker & Git Installation on Ubuntu EC2
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y docker.io docker-compose-v2 git
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER
+newgrp docker
+
+Step 4: Cloning Code & Launching Containers
+git clone https://github.com/ATHARV-METKARI/startup-investment-platform.git
+cd startup-investment-platform
+cp .env.example .env
+docker compose up -d --build
+
+Step 5: Live Site Access
+Opened browser to http://35.154.131.242
+================================================================================
